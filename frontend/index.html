@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TTF Signals — Admin Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242838;
+      --border: #2e3348;
+      --accent: #f7931a;
+      --accent2: #5865f2;
+      --green: #3ba55c;
+      --red: #ed4245;
+      --yellow: #fee75c;
+      --text: #e8eaf0;
+      --text2: #8e95a8;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+    }
+
+    /* ── Top nav ── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-logo {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+    }
+
+    .nav-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--text2);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+    }
+    .status-dot.connected { background: var(--green); }
+    .status-dot.warning { background: var(--yellow); }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .password-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .password-bar label {
+      font-size: 0.85rem;
+      color: var(--text2);
+      white-space: nowrap;
+    }
+
+    .password-bar input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: var(--font);
+    }
+
+    .password-bar input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      font-family: var(--font);
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger {
+      background: var(--red);
+      color: #fff;
+    }
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+    }
+    .btn-small { padding: 4px 10px; font-size: 0.78rem; }
+
+    /* ── Stats ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+
+    .stat-card .label {
+      font-size: 0.78rem;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .stat-card .value {
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    .stat-card .sub {
+      font-size: 0.78rem;
+      color: var(--text2);
+      margin-top: 4px;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      padding: 10px 18px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text2);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.15s;
+      font-family: var(--font);
+    }
+
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* ── Panels ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    thead tr {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--text2);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr:hover td { background: var(--surface2); }
+
+    .mono {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.82rem;
+      color: var(--accent);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-AUTOMATIC { background: rgba(59,165,92,0.2); color: var(--green); }
+    .badge-MANUAL { background: rgba(246,147,26,0.2); color: var(--accent); }
+    .badge-CLOSED { background: rgba(237,66,69,0.2); color: var(--red); }
+
+    .actions { display: flex; gap: 6px; align-items: center; }
+
+    /* ── Create form ── */
+    .create-bar {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 0.78rem;
+      color: var(--text2);
+    }
+
+    .form-group select,
+    .form-group input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: var(--font);
+    }
+
+    .form-group select:focus,
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 20px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+    .toast.error { border-left: 3px solid var(--red); }
+    .toast.success { border-left: 3px solid var(--green); }
+
+    /* ── Signal log ── */
+    .signal-row td:first-child {
+      font-size: 0.78rem;
+      color: var(--text2);
+      white-space: nowrap;
+    }
+
+    .signal-dir {
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+    .signal-dir.BUY { color: var(--green); }
+    .signal-dir.SELL { color: var(--red); }
+
+    .empty {
+      text-align: center;
+      padding: 40px;
+      color: var(--text2);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 768px) {
+      .container { padding: 16px; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .create-bar { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">TTF Signals — Admin</div>
+  <div class="nav-status">
+    <span class="status-dot" id="discordDot"></span>
+    <span id="discordLabel">Discord: checking...</span>
+  </div>
+  <div class="nav-status" style="margin-left:auto">
+    <span class="status-dot connected" id="serverDot"></span>
+    <span>Server: online</span>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- Password bar -->
+  <div class="password-bar">
+    <label>Admin password:</label>
+    <input type="password" id="adminPassword" placeholder="Enter admin password" />
+    <button class="btn btn-primary" onclick="savePassword()">Save</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">Total Licenses</div>
+      <div class="value" id="statTotal">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Automatic</div>
+      <div class="value" id="statAuto" style="color:var(--green)">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Manual</div>
+      <div class="value" id="statManual" style="color:var(--accent)">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Closed</div>
+      <div class="value" id="statClosed" style="color:var(--red)">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Active (24h)</div>
+      <div class="value" id="statActive">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Signals (24h)</div>
+      <div class="value" id="statSignals">—</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="licenses" onclick="switchTab('licenses')">Licenses</button>
+    <button class="tab" data-tab="validations" onclick="switchTab('validations')">Validation Log</button>
+    <button class="tab" data-tab="signals" onclick="switchTab('signals')">Signal Log</button>
+  </div>
+
+  <!-- Licenses panel -->
+  <div class="panel active" id="panel-licenses">
+    <div class="create-bar">
+      <div class="form-group">
+        <label>State</label>
+        <select id="newState">
+          <option value="MANUAL">MANUAL</option>
+          <option value="AUTOMATIC">AUTOMATIC</option>
+          <option value="CLOSED">CLOSED</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Expires at (optional)</label>
+        <input type="date" id="newExpires" />
+      </div>
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <button class="btn btn-primary" onclick="createLicense()">Create License</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Key</th>
+            <th>State</th>
+            <th>Created</th>
+            <th>Last seen</th>
+            <th>Expires</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="licensesBody">
+          <tr><td colspan="6" class="empty">Enter admin password to load</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Validations panel -->
+  <div class="panel" id="panel-validations">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Key</th>
+            <th>State</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody id="validationsBody">
+          <tr><td colspan="4" class="empty">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Signals panel -->
+  <div class="panel" id="panel-signals">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Received</th>
+            <th>Direction</th>
+            <th>Entry</th>
+            <th>SL</th>
+            <th>TP1</th>
+            <th>TP2</th>
+            <th>TP3</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="signalsBody">
+          <tr><td colspan="8" class="empty">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────
+  let password = localStorage.getItem('ttf_admin_pw') || '';
+  let apiBase = window.location.origin;
+
+  // ── Init ───────────────────────────────────────────────────────
+  if (password) {
+    document.getElementById('adminPassword').value = password;
+    loadAll();
+  }
+
+  // ── Auth helper ────────────────────────────────────────────────
+  function authHeaders() {
+    return { 'X-Admin-Password': password };
+  }
+
+  function savePassword() {
+    password = document.getElementById('adminPassword').value.trim();
+    localStorage.setItem('ttf_admin_pw', password);
+    if (password) loadAll();
+    toast('Password saved', 'success');
+  }
+
+  // ── API calls ──────────────────────────────────────────────────
+  async function api(path, opts = {}) {
+    const res = await fetch(apiBase + path, {
+      ...opts,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Password': password,
+        ...(opts.headers || {}),
+      },
+    });
+    if (res.status === 401) {
+      toast('Wrong password', 'error');
+      throw new Error('UNAUTHORIZED');
+    }
+    return res.json();
+  }
+
+  async function loadAll() {
+    if (!password) return;
+    await Promise.all([loadStats(), loadLicenses()]);
+  }
+
+  async function loadStats() {
+    try {
+      const data = await api('/api/admin/stats');
+      document.getElementById('statTotal').textContent = data.total ?? '—';
+      document.getElementById('statAuto').textContent = data.byState?.AUTOMATIC ?? 0;
+      document.getElementById('statManual').textContent = data.byState?.MANUAL ?? 0;
+      document.getElementById('statClosed').textContent = data.byState?.CLOSED ?? 0;
+      document.getElementById('statActive').textContent = data.activeLast24h ?? 0;
+      document.getElementById('statSignals').textContent = data.signals24h ?? 0;
+    } catch (e) { /* ignore */ }
+  }
+
+  async function loadLicenses() {
+    try {
+      const licenses = await api('/api/admin/licenses');
+      renderLicenses(licenses);
+    } catch (e) { /* handled in api() */ }
+  }
+
+  async function loadValidations() {
+    try {
+      const rows = await api('/api/admin/validations?limit=100');
+      renderValidations(rows);
+    } catch (e) {}
+  }
+
+  async function loadSignals() {
+    try {
+      const rows = await api('/api/admin/signals?limit=100');
+      renderSignals(rows);
+    } catch (e) {}
+  }
+
+  // ── Render ──────────────────────────────────────────────────────
+  function renderLicenses(licenses) {
+    const tbody = document.getElementById('licensesBody');
+    if (!licenses || licenses.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">No licenses yet</td></tr>';
+      return;
+    }
+    tbody.innerHTML = licenses.map(lic => `
+      <tr>
+        <td><span class="mono">${lic.key}</span></td>
+        <td><span class="badge badge-${lic.state}">${lic.state}</span></td>
+        <td>${formatDate(lic.created_at)}</td>
+        <td>${formatDate(lic.last_seen) || '—'}</td>
+        <td>${lic.expires_at ? formatDate(lic.expires_at) : 'Never'}</td>
+        <td class="actions">
+          <button class="btn btn-small btn-secondary" onclick="changeState('${lic.key}', 'MANUAL')" ${lic.state==='MANUAL'?'disabled':''}>Manual</button>
+          <button class="btn btn-small btn-green" onclick="changeState('${lic.key}', 'AUTOMATIC')" ${lic.state==='AUTOMATIC'?'disabled':''}>Auto</button>
+          <button class="btn btn-small btn-danger" onclick="changeState('${lic.key}', 'CLOSED')" ${lic.state==='CLOSED'?'disabled':''}>Close</button>
+          <button class="btn btn-small btn-secondary" onclick="copyKey('${lic.key}')">Copy</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function renderValidations(rows) {
+    const tbody = document.getElementById('validationsBody');
+    if (!rows || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="empty">No validations yet</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td>${formatDate(r.created_at)}</td>
+        <td><span class="mono">${r.license_key}</span></td>
+        <td><span class="badge badge-${r.state}">${r.state}</span></td>
+        <td>${r.ip || '—'}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderSignals(rows) {
+    const tbody = document.getElementById('signalsBody');
+    if (!rows || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty">No signals yet</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => `
+      <tr class="signal-row">
+        <td>${formatDate(r.received_at)}</td>
+        <td><span class="signal-dir ${r.direction}">${r.direction || '?'}</span></td>
+        <td>${r.entry || '—'}</td>
+        <td>${r.sl || '—'}</td>
+        <td>${r.tp1 || '—'}</td>
+        <td>${r.tp2 || '—'}</td>
+        <td>${r.tp3 || '—'}</td>
+        <td>${r.processed ? '<span style="color:var(--green)">✓</span>' : (r.error ? `<span style="color:var(--red)" title="${r.error}">✗</span>` : '⏳')}</td>
+      </tr>
+    `).join('');
+  }
+
+  // ── Actions ────────────────────────────────────────────────────
+  async function createLicense() {
+    const state = document.getElementById('newState').value;
+    const expiresAt = document.getElementById('newExpires').value || null;
+    try {
+      const lic = await api('/api/admin/license', {
+        method: 'POST',
+        body: JSON.stringify({ state, expiresAt, meta: {} }),
+      });
+      await loadAll();
+      toast(`Created: ${lic.key}`, 'success');
+    } catch (e) {}
+  }
+
+  async function changeState(key, newState) {
+    try {
+      await api(`/api/admin/license/${key}/state`, {
+        method: 'PATCH',
+        body: JSON.stringify({ state: newState }),
+      });
+      await loadLicenses();
+      await loadStats();
+      toast(`State updated to ${newState}`, 'success');
+    } catch (e) {}
+  }
+
+  function copyKey(key) {
+    navigator.clipboard.writeText(key).then(() => toast('Key copied!', 'success'));
+  }
+
+  // ── Tabs ────────────────────────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelector(`.tab[data-tab="${name}"]`).classList.add('active');
+    document.getElementById(`panel-${name}`).classList.add('active');
+
+    if (name === 'validations') loadValidations();
+    if (name === 'signals') loadSignals();
+  }
+
+  // ── Utils ──────────────────────────────────────────────────────
+  function formatDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  }
+
+  let toastTimer;
+  function toast(msg, type = 'success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `toast show ${type}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+  // Refresh every 30 seconds
+  setInterval(() => {
+    if (password) loadStats();
+  }, 30_000);
+</script>
+
+</body>
+</html>
